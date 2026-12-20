@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Рецепти">
+<meta name="theme-color" content="#6E1736">
+<title>Рецептите на Деси</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Lora:ital,wght@0,400;0,600;1,400&family=Playfair+Display:wght@700;800&display=swap">
+<style>
+  :root {
+    --tile: #E7EBE4;        /* the worktop behind everything */
+    --enamel: #FCFCFA;      /* panels */
+    --rim: #6E1736;         /* beetroot, the main colour */
+    --beet: #A8234B;
+    --mustard: #DDA21F;
+    --parsley: #3F6B3A;
+    --sage: #EDF3E8;
+    --ink: #1E2433;
+    --soft: #5F6875;
+    --line: #CDD4CB;
+    --ui: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    --page: Lora, Constantia, Cambria, Georgia, serif;
+    --display: "Playfair Display", Constantia, Georgia, serif;
+    --hand: Caveat, "Segoe Print", "Comic Sans MS", cursive;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--tile); color: var(--ink); font: 15px/1.45 var(--ui); }
+  button, input, textarea, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 3px solid var(--beet); outline-offset: 2px; }
+
+  .app { display: grid; grid-template-columns: 420px 1fr; height: 100vh; }
+
+  /* ---------- left: the writing side ---------- */
+  .desk { background: var(--enamel); border-right: 2px solid var(--rim); display: flex; flex-direction: column; min-height: 0; }
+  .top { padding: 14px 18px 12px; background: var(--rim); color: #fff; display: flex; align-items: center; gap: 10px; }
+  .top h1 { font: 700 21px/1.2 var(--display); margin: 0; flex: 1; letter-spacing: .01em; }
+  .lang { background: none; border: 1px solid rgba(255,255,255,.55); color: #fff; border-radius: 4px; padding: 2px 9px; cursor: pointer; }
+  .lang:hover { background: rgba(255,255,255,.14); }
+  #view { display: none; }
+
+  .shelf { padding: 12px 18px; border-bottom: 1px solid var(--line); }
+  .shelf-row { display: flex; gap: 8px; }
+  .shelf select { flex: 1; min-width: 0; padding: 7px 8px; border: 1px solid var(--line); border-radius: 4px; background: #fff; }
+
+  .form { padding: 14px 18px 24px; overflow: auto; flex: 1; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-weight: 600; margin-bottom: 4px; }
+  .field .hint { color: var(--soft); font-size: 13px; margin: 0 0 5px; }
+  .field input[type=text], .field textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  .field textarea { resize: vertical; min-height: 70px; line-height: 1.5; }
+  #f-ingredients { min-height: 170px; }
+  #f-steps { min-height: 200px; }
+  .trio { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+  .btn { border: 1px solid var(--rim); background: #fff; color: var(--rim); border-radius: 8px; padding: 7px 12px; cursor: pointer; white-space: nowrap; }
+  .btn:hover { background: #F8EEF2; }
+  .btn.main { background: var(--beet); border-color: var(--beet); color: #fff; font-weight: 600; padding: 10px 16px; }
+  .btn.main:hover { background: #8E1C3F; }
+  .btn.quiet { border-color: var(--line); color: var(--soft); }
+  .btn.quiet:hover { color: var(--beet); border-color: var(--beet); background: #fff; }
+  .photo-box { border: 2px dashed #C9A9B5; border-radius: 12px; background: #FBF4F6; padding: 12px; text-align: center; }
+  .photo-box.has { border-style: solid; border-color: var(--line); background: #fff; }
+  .photo-box img { display: block; width: 100%; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 10px; }
+  .photo-box .hint { margin: 8px 0 0; }
+  .photo-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  #pick { font-weight: 600; }
+
+  .foot { border-top: 1px solid var(--line); padding: 12px 18px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .saved { color: var(--parsley); font-size: 13px; margin-left: auto; }
+  .backup { padding: 0 18px 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--soft); }
+  .backup button { font-size: 13px; padding: 4px 9px; }
+
+  /* ---------- right: the A4 page ---------- */
+  .stage { overflow: auto; padding: 26px; min-width: 0; }
+  .sheet-wrap { margin: 0 auto; }
+  .sheet {
+    width: 210mm; min-height: 297mm; padding: 15mm 16mm 12mm;
+    background: #fff; color: var(--ink); font: 11.5pt/1.55 var(--page); font-variant-numeric: lining-nums;
+    box-shadow: 0 1px 2px rgba(60,30,40,.25), 0 16px 38px rgba(60,30,40,.18);
+    transform-origin: top left; display: flex; flex-direction: column;
+  }
+  .r-hero { width: 100%; height: 82mm; object-fit: cover; border-radius: 4mm; display: block; margin-bottom: 8mm; }
+  .r-head { text-align: center; }
+  .r-title { font: 800 34pt/1.1 var(--display); margin: 0; color: var(--rim); overflow-wrap: anywhere; }
+  .r-about { font: 500 17pt/1.25 var(--hand); margin: 3mm auto 0; max-width: 150mm; color: #4A5060; white-space: pre-line; }
+  .r-meta { display: flex; justify-content: center; gap: 4mm; flex-wrap: wrap; margin: 5mm 0 0; padding: 0; list-style: none; font: 10pt/1.2 var(--ui); }
+  .r-meta li { display: flex; align-items: center; gap: 2mm; padding: 1.6mm 4mm 1.6mm 3mm; border-radius: 10mm; background: var(--sage); color: #2F3A2C; }
+  .r-meta svg { width: 4.4mm; height: 4.4mm; flex: none; stroke: var(--parsley); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .r-meta b { font-weight: 600; }
+  .r-rule { display: flex; align-items: center; gap: 3mm; margin: 7mm 0; color: var(--mustard); }
+  .r-rule::before, .r-rule::after { content: ""; flex: 1; height: .5mm; background: var(--mustard); border-radius: 1mm; }
+  .r-rule svg { width: 7mm; height: 7mm; fill: currentColor; }
+  .r-body { display: grid; grid-template-columns: 64mm 1fr; gap: 9mm; align-items: start; }
+  .r-body h2 { font: 700 15pt/1.2 var(--display); color: var(--rim); margin: 0 0 3.5mm; }
+  .r-ing { background: var(--sage); border-radius: 4mm; padding: 6mm 6mm 5mm; }
+  .r-ing ul { list-style: none; margin: 0; padding: 0; }
+  .r-ing li { position: relative; padding: 1.2mm 0 1.2mm 5mm; break-inside: avoid; }
+  .r-ing li::before { content: ""; position: absolute; left: 0; top: 3.6mm; width: 1.8mm; height: 1.8mm; border-radius: 50%; background: var(--mustard); }
+  .r-ing li.group { padding-left: 0; font-weight: 600; color: var(--parsley); padding-top: 4mm; }
+  .r-ing li.group::before { display: none; }
+  .r-ing li.group:first-child { padding-top: 0; }
+  .r-steps { padding-top: 6mm; }
+  .r-steps ol { margin: 0; padding: 0; list-style: none; counter-reset: s; }
+  .r-steps li { counter-increment: s; position: relative; padding-left: 12mm; margin-bottom: 4.5mm; min-height: 8mm; break-inside: avoid; }
+  .r-steps li::before { content: counter(s); position: absolute; left: 0; top: -.4mm; width: 8mm; height: 8mm; border-radius: 50%; background: var(--beet); color: #fff; font: 700 11pt/8mm var(--ui); text-align: center; }
+  .r-notes { margin-top: 8mm; padding: 5mm 6mm; border-radius: 4mm; border: .5mm dashed var(--mustard); background: #FFFBEF; white-space: pre-line; break-inside: avoid; }
+  .r-notes h2 { font: 700 15pt/1.1 var(--hand); color: #8A6410; margin: 0 0 1.5mm; }
+  .r-foot { margin-top: auto; padding-top: 9mm; text-align: center; font: 500 13pt/1 var(--hand); color: #9AA0A8; }
+  .empty { color: #A9B0B8; font-style: italic; }
+
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; height: auto; }
+    .desk { border-right: 0; border-bottom: 2px solid var(--rim); }
+    .form { overflow: visible; }
+    .stage { padding: 14px; display: none; }
+    #view { display: inline-block; background: #fff; color: var(--rim); font-weight: 600; }
+    .top { position: sticky; top: 0; z-index: 2; }
+    .lang { padding: 7px 12px; }
+    .btn { padding: 10px 14px; }
+    .field input[type=text], .field textarea, .shelf select { font-size: 16px; padding: 10px; }
+    .foot { position: sticky; bottom: 0; background: var(--enamel); z-index: 1; }
+    .foot .btn.main { flex: 1; }
+    .saved { width: 100%; text-align: right; margin: 0; }
+    body.view-page .shelf, body.view-page .form, body.view-page .backup, body.view-page #del, body.view-page .saved { display: none; }
+    body.view-page .stage { display: block; }
+    body.view-page .desk { border-bottom: 0; }
+  }
+
+  /* ---------- printing: only the page, real A4 ---------- */
+  @page { size: A4; margin: 15mm 16mm; }
+  @media print {
+    html, body { height: auto; background: #fff; }
+    .desk { display: none; }
+    .app { display: block; height: auto; }
+    .stage { display: block !important; padding: 0; overflow: visible; }
+    .sheet-wrap { width: auto !important; height: auto !important; }
+    .sheet { width: auto; min-height: 0; padding: 0; box-shadow: none; transform: none !important; }
+    .empty { display: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <section class="desk">
+    <div class="top">
+      <h1 data-t="appTitle"></h1>
+      <button class="lang" id="view" type="button"></button>
+      <button class="lang" id="lang" type="button"></button>
+    </div>
+
+    <div class="shelf">
+      <div class="shelf-row">
+        <select id="list" aria-label="Recipes"></select>
+        <button class="btn" id="new" type="button" data-t="newRecipe"></button>
+      </div>
+    </div>
+
+    <div class="form">
+      <div class="field">
+        <label for="f-title" data-t="title"></label>
+        <input type="text" id="f-title" autocomplete="off">
+      </div>
+      <div class="field">
+        <label data-t="photo"></label>
+        <div class="photo-box" id="photoBox">
+          <img id="thumb" alt="" hidden>
+          <div class="photo-btns">
+            <button class="btn" id="pick" type="button" data-t="choosePhoto"></button>
+            <button class="btn quiet" id="unpick" type="button" data-t="removePhoto" hidden></button>
+          </div>
+          <p class="hint" id="photoHint" data-t="photoHint"></p>
+          <input type="file" id="file" accept="image/*" hidden>
+        </div>
+      </div>
+      <div class="field">
+        <label for="f-about" data-t="about"></label>
+        <textarea id="f-about" rows="2" style="min-height:52px"></textarea>
+      </div>
+      <div class="trio">
+        <div class="field"><label for="f-serves" data-t="serves"></label><input type="text" id="f-serves" autocomplete="off"></div>
+        <div class="field"><label for="f-prep" data-t="prep"></label><input type="text" id="f-prep" autocomplete="off"></div>
+        <div class="field"><label for="f-cook" data-t="cook"></label><input type="text" id="f-cook" autocomplete="off"></div>
+      </div>
+      <div class="field">
+        <label for="f-ingredients" data-t="ingredients"></label>
+        <p class="hint" data-t="ingredientsHint"></p>
+        <textarea id="f-ingredients"></textarea>
+      </div>
+      <div class="field">
+        <label for="f-steps" data-t="steps"></label>
+        <p class="hint" data-t="stepsHint"></p>
+        <textarea id="f-steps"></textarea>
+      </div>
+      <div class="field">
+        <label for="f-notes" data-t="notes"></label>
+        <textarea id="f-notes" rows="3"></textarea>
+      </div>
+    </div>
+
+    <div class="foot">
+      <button class="btn main" id="print" type="button" data-t="savePage"></button>
+      <button class="btn quiet" id="del" type="button" data-t="deleteRecipe"></button>
+      <span class="saved" id="saved" role="status"></span>
+    </div>
+    <div class="backup">
+      <span data-t="backup"></span>
+      <button class="btn" id="export" type="button" data-t="exportAll"></button>
+      <button class="btn" id="import" type="button" data-t="importAll"></button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+  </section>
+
+  <main class="stage" id="stage">
+    <div class="sheet-wrap" id="wrap">
+      <article class="sheet" id="sheet"></article>
+    </div>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'dessy-recipes-v1';
+
+  var T = {
+    bg: {
+      appTitle: 'Рецептите на Деси', newRecipe: 'Нова рецепта',
+      title: 'Име на рецептата', about: 'Няколко думи за нея',
+      serves: 'Порции', prep: 'Подготовка', cook: 'Готвене',
+      ingredients: 'Продукти', ingredientsHint: 'По един на ред. Ред, който завършва с двоеточие, става подзаглавие (например „За соса:“).',
+      steps: 'Приготвяне', stepsHint: 'Всяка стъпка на нов ред. Номерата се слагат сами.',
+      notes: 'Бележки и съвети', photo: 'Снимка', choosePhoto: '＋ Добави снимка', changePhoto: 'Смени снимката', photoHint: 'От галерията или направо от камерата. Излиза най-горе на страницата.', servesUnit: 'Порции', removePhoto: 'Махни снимката',
+      savePage: 'Запази като A4 страница', deleteRecipe: 'Изтрий рецептата',
+      backup: 'Резервно копие на всички рецепти:', exportAll: 'Свали', importAll: 'Зареди',
+      saved: 'Запазено', untitled: 'Рецепта без име', emptyTitle: 'Име на рецептата',
+      emptyIng: 'Продуктите ще се появят тук.', emptySteps: 'Стъпките ще се появят тук.',
+      confirmDelete: 'Да изтрия ли „{name}“? Това не може да се върне.',
+      imported: 'Заредени рецепти: {n}', importBad: 'Този файл не е резервно копие на рецепти.',
+      storageFull: 'Няма място за запис. Махнете снимка или свалете резервно копие и изтрийте стари рецепти.',
+      printTip: 'В прозореца за печат изберете „Запази като PDF“.',
+      viewPage: 'Виж страницата', viewWrite: 'Пиши',
+      other: 'EN'
+    },
+    en: {
+      appTitle: "Dessy's recipes", newRecipe: 'New recipe',
+      title: 'Recipe name', about: 'A few words about it',
+      serves: 'Serves', prep: 'Prep', cook: 'Cooking',
+      ingredients: 'Ingredients', ingredientsHint: 'One per line. A line ending with a colon becomes a subheading (for example "For the sauce:").',
+      steps: 'Method', stepsHint: 'Each step on a new line. The numbers are added for you.',
+      notes: 'Notes and tips', photo: 'Photo', choosePhoto: '＋ Add a photo', changePhoto: 'Change photo', photoHint: 'From the gallery or straight from the camera. It goes at the top of the page.', servesUnit: 'Serves', removePhoto: 'Remove photo',
+      savePage: 'Save as A4 page', deleteRecipe: 'Delete recipe',
+      backup: 'Backup of all recipes:', exportAll: 'Download', importAll: 'Load',
+      saved: 'Saved', untitled: 'Untitled recipe', emptyTitle: 'Recipe name',
+      emptyIng: 'The ingredients will appear here.', emptySteps: 'The steps will appear here.',
+      confirmDelete: 'Delete "{name}"? This cannot be undone.',
+      imported: 'Recipes loaded: {n}', importBad: 'This file is not a recipe backup.',
+      storageFull: 'No room left to save. Remove a photo, or download a backup and delete old recipes.',
+      printTip: 'In the print window choose "Save as PDF".',
+      viewPage: 'See the page', viewWrite: 'Write',
+      other: 'БГ'
+    }
+  };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var fields = ['title', 'about', 'serves', 'prep', 'cook', 'ingredients', 'steps', 'notes'];
+  var state = load();
+  var saveTimer = null;
+
+  function load() {
+    try {
+      var s = JSON.parse(localStorage.getItem(KEY));
+      if (s && Array.isArray(s.recipes)) { s.lang = s.lang === 'en' ? 'en' : 'bg'; return s; }
+    } catch (e) {}
+    return { lang: 'bg', current: null, recipes: [] };
+  }
+  function t(k) { return T[state.lang][k]; }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function blank() {
+    return { id: uid(), title: '', about: '', serves: '', prep: '', cook: '', ingredients: '', steps: '', notes: '', photo: '' };
+  }
+  function current() {
+    var r = state.recipes.find(function (x) { return x.id === state.current; });
+    if (!r) {
+      r = state.recipes[0];
+      if (!r) { r = blank(); state.recipes.push(r); }
+      state.current = r.id;
+    }
+    return r;
+  }
+  function persist() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      $('saved').textContent = t('saved') + ' ✓';
+      return true;
+    } catch (e) {
+      $('saved').textContent = '';
+      alert(t('storageFull'));
+      return false;
+    }
+  }
+  function persistSoon() {
+    $('saved').textContent = '';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(persist, 400);
+  }
+
+  /* ---------- text ---------- */
+  function applyLang() {
+    document.documentElement.lang = state.lang;
+    document.querySelectorAll('[data-t]').forEach(function (el) { el.textContent = t(el.dataset.t); });
+    $('lang').textContent = t('other');
+    $('view').textContent = t(document.body.classList.contains('view-page') ? 'viewWrite' : 'viewPage');
+    $('print').title = t('printTip');
+    document.title = t('appTitle');
+  }
+
+  /* ---------- recipe list ---------- */
+  function drawList() {
+    var sel = $('list');
+    sel.textContent = '';
+    state.recipes.slice().sort(function (a, b) {
+      return (a.title || '\uffff').localeCompare(b.title || '\uffff', state.lang);
+    }).forEach(function (r) {
+      var o = document.createElement('option');
+      o.value = r.id; o.textContent = r.title.trim() || t('untitled');
+      sel.appendChild(o);
+    });
+    sel.value = state.current;
+  }
+
+  /* ---------- form ---------- */
+  function fillForm() {
+    var r = current();
+    fields.forEach(function (f) { $('f-' + f).value = r[f] || ''; });
+    drawPhotoControls(r);
+  }
+  function drawPhotoControls(r) {
+    $('thumb').hidden = !r.photo; $('unpick').hidden = !r.photo; $('photoHint').hidden = !!r.photo;
+    $('photoBox').classList.toggle('has', !!r.photo);
+    $('pick').dataset.t = r.photo ? 'changePhoto' : 'choosePhoto';
+    $('pick').textContent = t($('pick').dataset.t);
+    if (r.photo) $('thumb').src = r.photo; else $('thumb').removeAttribute('src');
+  }
+
+  /* ---------- the A4 page ---------- */
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function lines(s) {
+    return (s || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+  var ICON = {
+    serves: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-3.9 3.1-7 7-7s7 3.1 7 7"/></svg>',
+    prep: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    cook: '<svg viewBox="0 0 24 24"><path d="M4 11h16v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M2 11h20M9 7c0-1.5 1-1.5 1-3M14 7c0-1.5 1-1.5 1-3"/></svg>',
+    leaf: '<svg viewBox="0 0 24 24"><path d="M12 2c2.5 3 2.5 6 0 9-2.5-3-2.5-6 0-9zM3 12c3.8-.8 6.5.7 8 4-3.8.8-6.5-.7-8-4zM21 12c-3.8-.8-6.5.7-8 4 3.8.8 6.5-.7 8-4zM11.3 16h1.4v6h-1.4z"/></svg>'
+  };
+  function drawSheet() {
+    var r = current(), sheet = $('sheet');
+    sheet.textContent = '';
+
+    if (r.photo) { var img = el('img', 'r-hero'); img.src = r.photo; img.alt = ''; sheet.appendChild(img); }
+
+    var head = el('header', 'r-head');
+    head.appendChild(el('h1', 'r-title' + (r.title.trim() ? '' : ' empty'), r.title.trim() || t('emptyTitle')));
+    if (r.about.trim()) head.appendChild(el('p', 'r-about', r.about.trim()));
+    var meta = el('ul', 'r-meta');
+    [['serves', r.serves], ['prep', r.prep], ['cook', r.cook]].forEach(function (m) {
+      if (!m[1].trim()) return;
+      var li = el('li'); li.innerHTML = ICON[m[0]];
+      li.appendChild(el('b', '', t(m[0]) + ':')); li.appendChild(document.createTextNode(m[1].trim()));
+      meta.appendChild(li);
+    });
+    if (meta.children.length) head.appendChild(meta);
+    sheet.appendChild(head);
+
+    var rule = el('div', 'r-rule'); rule.innerHTML = ICON.leaf; sheet.appendChild(rule);
+
+    var body = el('div', 'r-body');
+    var ing = el('section', 'r-ing'); ing.appendChild(el('h2', '', t('ingredients')));
+    var ingLines = lines(r.ingredients);
+    if (ingLines.length) {
+      var ul = el('ul');
+      ingLines.forEach(function (l) {
+        ul.appendChild(/[:：]$/.test(l) ? el('li', 'group', l.replace(/[:：]$/, '')) : el('li', '', l.replace(/^[-–•*]\s*/, '')));
+      });
+      ing.appendChild(ul);
+    } else ing.appendChild(el('p', 'empty', t('emptyIng')));
+    body.appendChild(ing);
+
+    var st = el('section', 'r-steps'); st.appendChild(el('h2', '', t('steps')));
+    var stLines = lines(r.steps);
+    if (stLines.length) {
+      var ol = el('ol');
+      stLines.forEach(function (l) { ol.appendChild(el('li', '', l.replace(/^\d+[.)]\s*/, ''))); });
+      st.appendChild(ol);
+    } else st.appendChild(el('p', 'empty', t('emptySteps')));
+    body.appendChild(st);
+    sheet.appendChild(body);
+
+    if (r.notes.trim()) {
+      var n = el('aside', 'r-notes'); n.appendChild(el('h2', '', t('notes')));
+      n.appendChild(document.createTextNode(r.notes.trim()));
+      sheet.appendChild(n);
+    }
+    sheet.appendChild(el('footer', 'r-foot', t('appTitle')));
+    fit();
+  }
+
+  /* scale the page down to fit the space on screen; print ignores this */
+  function fit() {
+    var sheet = $('sheet'), wrap = $('wrap'), stage = $('stage');
+    sheet.style.transform = 'none';
+    var w = sheet.offsetWidth, h = sheet.offsetHeight;
+    var room = stage.clientWidth - parseFloat(getComputedStyle(stage).paddingLeft) * 2;
+    var k = Math.min(1, room / w);
+    sheet.style.transform = k < 1 ? 'scale(' + k + ')' : 'none';
+    wrap.style.width = (w * k) + 'px';
+    wrap.style.height = (h * k) + 'px';
+  }
+
+  /* ---------- photo ---------- */
+  function readPhoto(file) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var max = 1200, k = Math.min(1, max / Math.max(img.width, img.height));
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      var r = current(), before = r.photo;
+      r.photo = c.toDataURL('image/jpeg', 0.82);
+      if (!persist()) r.photo = before;
+      drawPhotoControls(r); drawSheet();
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); };
+    img.src = url;
+  }
+
+  /* ---------- events ---------- */
+  fields.forEach(function (f) {
+    $('f-' + f).addEventListener('input', function (e) {
+      current()[f] = e.target.value;
+      if (f === 'title') drawList();
+      drawSheet(); persistSoon();
+    });
+  });
+  $('list').addEventListener('change', function (e) { state.current = e.target.value; fillForm(); drawSheet(); persist(); });
+  $('new').addEventListener('click', function () {
+    var r = blank(); state.recipes.push(r); state.current = r.id;
+    drawList(); fillForm(); drawSheet(); persist(); $('f-title').focus();
+  });
+  $('del').addEventListener('click', function () {
+    var r = current();
+    if (!confirm(t('confirmDelete').replace('{name}', r.title.trim() || t('untitled')))) return;
+    state.recipes = state.recipes.filter(function (x) { return x.id !== r.id; });
+    state.current = null; current();
+    drawList(); fillForm(); drawSheet(); persist();
+  });
+  $('lang').addEventListener('click', function () {
+    state.lang = state.lang === 'bg' ? 'en' : 'bg';
+    applyLang(); drawList(); drawSheet(); persist();
+  });
+  $('view').addEventListener('click', function () {
+    document.body.classList.toggle('view-page');
+    applyLang(); fit(); window.scrollTo(0, 0);
+  });
+  $('pick').addEventListener('click', function () { $('file').click(); });
+  $('file').addEventListener('change', function (e) { if (e.target.files[0]) readPhoto(e.target.files[0]); e.target.value = ''; });
+  $('unpick').addEventListener('click', function () { var r = current(); r.photo = ''; drawPhotoControls(r); drawSheet(); persist(); });
+
+  $('print').addEventListener('click', function () {
+    clearTimeout(saveTimer); persist();
+    var old = document.title;
+    document.title = current().title.trim() || t('untitled');   /* becomes the PDF's file name */
+    window.print();
+    document.title = old;
+  });
+
+  $('export').addEventListener('click', function () {
+    var blob = new Blob([JSON.stringify({ app: 'dessy-recipes', recipes: state.recipes }, null, 1)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'recipes-' + new Date().toISOString().slice(0, 10) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  });
+  $('import').addEventListener('click', function () { $('importFile').click(); });
+  $('importFile').addEventListener('change', function (e) {
+    var file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    var fr = new FileReader();
+    fr.onload = function () {
+      var data; try { data = JSON.parse(fr.result); } catch (err) { data = null; }
+      if (!data || !Array.isArray(data.recipes)) { alert(t('importBad')); return; }
+      var n = 0;
+      data.recipes.forEach(function (raw) {
+        if (!raw || typeof raw !== 'object') return;
+        var r = blank();
+        fields.forEach(function (f) { if (typeof raw[f] === 'string') r[f] = raw[f]; });
+        if (typeof raw.photo === 'string' && /^data:image\//.test(raw.photo)) r.photo = raw.photo;
+        if (typeof raw.id === 'string') r.id = raw.id;
+        var i = state.recipes.findIndex(function (x) { return x.id === r.id; });
+        if (i >= 0) state.recipes[i] = r; else state.recipes.push(r);   /* same recipe: the file wins */
+        n++;
+      });
+      current(); drawList(); fillForm(); drawSheet();
+      if (persist()) alert(t('imported').replace('{n}', n));
+    };
+    fr.readAsText(file);
+  });
+
+  window.addEventListener('resize', fit);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  window.addEventListener('afterprint', fit);
+
+  current(); applyLang(); drawList(); fillForm(); drawSheet();
+})();
+</script>
+</body>
+</html>
